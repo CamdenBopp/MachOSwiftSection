@@ -72,12 +72,17 @@ struct VTableOffsetComment: SemanticStringComponent {
 
     let marksStructure: Bool
 
-    init(vtableOffset: Int?, label: String? = nil, emit: Bool, transformer: (@Sendable (Int, String?) -> SemanticString)?, marksStructure: Bool) {
+    /// The class has a resilient superclass, so its descriptor's offsets count
+    /// from the end of a vtable whose size is known only at run time.
+    let isRelative: Bool
+
+    init(vtableOffset: Int?, label: String? = nil, emit: Bool, transformer: (@Sendable (Int, String?) -> SemanticString)?, marksStructure: Bool, isRelative: Bool) {
         self.vtableOffset = vtableOffset
         self.label = label
         self.emit = emit
         self.transformer = transformer
         self.marksStructure = marksStructure
+        self.isRelative = isRelative
     }
 
     package func buildComponents() -> [AtomicComponent] {
@@ -86,7 +91,7 @@ struct VTableOffsetComment: SemanticStringComponent {
         if let transformer {
             return StructuredComment.printedTemplate(transformer(vtableOffset, label), markingStructure: marksStructure, as: .vtableOffset).components
         } else {
-            return StructuredComment.vtableOffset(vtableOffset, qualifier: label).atoms(markingStructure: marksStructure, as: .vtableOffset)
+            return StructuredComment.vtableOffset(vtableOffset, qualifier: label, isRelative: isRelative).atoms(markingStructure: marksStructure, as: .vtableOffset)
         }
     }
 }

@@ -14,9 +14,10 @@ extension StructuredComment {
     }
 
     /// `// VTable offset: 12`, or `// VTable offset (setter): 13` with the
-    /// accessor owning the slot.
-    package static func vtableOffset(_ slotOffset: Int, qualifier: String? = nil) -> Self {
-        labeledValue("VTable offset", qualifier: qualifier, value: String(slotOffset))
+    /// accessor owning the slot. `isRelative` adds that the offset counts
+    /// from the end of a resilient superclass's vtable.
+    package static func vtableOffset(_ slotOffset: Int, qualifier: String? = nil, isRelative: Bool = false) -> Self {
+        labeledValue("VTable offset", qualifier: qualifier, value: String(slotOffset) + (isRelative ? VTableOffsetSpelling.relativeSuffix : ""))
     }
 
     /// `// Field offset: 0x8`.

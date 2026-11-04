@@ -825,6 +825,9 @@ public final class SwiftDeclarationPrinter<MachO: MachOFieldLayoutRenderable>: S
         /// comments; keyed by `variableKey(of:)` (evolution proposal
         /// `swift-first-imported-declarations`). Empty everywhere else.
         let refinedForSwiftCommentsByVariableKey: [String: [StructuredComment]]
+        /// The definition is a class with a resilient superclass, whose
+        /// vtable offsets count from the end of that superclass's vtable.
+        let vtableOffsetsAreRelative: Bool
 
         func refinedForSwiftComments(above variable: VariableDefinition) -> [StructuredComment] {
             guard !refinedForSwiftCommentsByVariableKey.isEmpty, let variableKey = SwiftDeclarationPrinter.variableKey(of: variable) else { return [] }
@@ -841,7 +844,8 @@ public final class SwiftDeclarationPrinter<MachO: MachOFieldLayoutRenderable>: S
             synthesizedPropertyWrapperMembers: synthesizedPropertyWrapperMembers(of: definition),
             enclosingNodes: headerNameNodes(of: definition),
             objcImplementation: (definition as? ExtensionDefinition)?.objcImplementation,
-            refinedForSwiftCommentsByVariableKey: refinedForSwiftCommentsByVariableKey
+            refinedForSwiftCommentsByVariableKey: refinedForSwiftCommentsByVariableKey,
+            vtableOffsetsAreRelative: (definition as? TypeDefinition)?.hasResilientSuperclass ?? false
         )
     }
 
@@ -971,7 +975,7 @@ public final class SwiftDeclarationPrinter<MachO: MachOFieldLayoutRenderable>: S
                     OffsetComment(prefix: offsetCommentPrefix, kind: offsetCommentKind, offset: function.offset, emit: true, marksStructure: marksCommentStructure)
                 }
                 optionalContent(.printVTableOffset) {
-                    VTableOffsetComment(vtableOffset: function.vtableOffset, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure)
+                    VTableOffsetComment(vtableOffset: function.vtableOffset, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure, isRelative: context.vtableOffsetsAreRelative)
                 }
                 optionalContent(.printMemberAddress) {
                     AddressComment(addressString: memberAddressString(forOffset: function.symbol.offset), emit: true, marksStructure: marksCommentStructure)
@@ -1020,7 +1024,7 @@ public final class SwiftDeclarationPrinter<MachO: MachOFieldLayoutRenderable>: S
                 }
                 for accessor in variable.accessors {
                     optionalContent(.printVTableOffset) {
-                        VTableOffsetComment(vtableOffset: accessor.vtableOffset, label: accessor.kind.addressLabel, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure)
+                        VTableOffsetComment(vtableOffset: accessor.vtableOffset, label: accessor.kind.addressLabel, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure, isRelative: context.vtableOffsetsAreRelative)
                     }
                     optionalContent(.printMemberAddress) {
                         AddressComment(addressString: memberAddressString(forOffset: accessor.symbol.offset), label: accessor.kind.addressLabel, emit: true, marksStructure: marksCommentStructure)
@@ -1058,7 +1062,7 @@ public final class SwiftDeclarationPrinter<MachO: MachOFieldLayoutRenderable>: S
                 }
                 for accessor in `subscript`.accessors {
                     optionalContent(.printVTableOffset) {
-                        VTableOffsetComment(vtableOffset: accessor.vtableOffset, label: accessor.kind.addressLabel, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure)
+                        VTableOffsetComment(vtableOffset: accessor.vtableOffset, label: accessor.kind.addressLabel, emit: true, transformer: vtableTransformerClosure, marksStructure: marksCommentStructure, isRelative: context.vtableOffsetsAreRelative)
                     }
                     optionalContent(.printMemberAddress) {
                         AddressComment(addressString: memberAddressString(forOffset: accessor.symbol.offset), label: accessor.kind.addressLabel, emit: true, marksStructure: marksCommentStructure)
@@ -1284,6 +1288,15 @@ extension SwiftAttribute {
         case .dynamicCallable: "@dynamicCallable"
         default: nil
         }
+    }
+}
+
+extension TypeDefinition {
+    /// Whether this class's descriptor offsets count from a resilient
+    /// superclass's vtable end rather than the start of the metadata.
+    var hasResilientSuperclass: Bool {
+        guard case .class(let descriptor) = typeContextDescriptorWrapper else { return false }
+        return descriptor.hasResilientSuperclass
     }
 }
 
