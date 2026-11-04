@@ -1,6 +1,7 @@
 import SwiftDeclaration
 import SwiftDeclarationRendering
 import SwiftInspection
+import MachOSwiftSection
 import Demangling
 import Semantic
 
@@ -326,11 +327,14 @@ extension TypeNodePrintable {
     ///
     /// What DOES need them is ORDER: with several primaries, the requirement
     /// list is canonically sorted, not declaration-ordered, so `P<A, B>` and
-    /// `P<B, A>` are indistinguishable from here. That case degrades to a bare
-    /// `any P` rather than guessing — an argument list in the wrong order is a
-    /// real, wrong, compiling type. No sample in the surveyed binaries has
-    /// more than one requirement; wiring the multi-primary order through
-    /// `ProtocolFactsResolver` is left to the follow-up noted in the proposal.
+    /// `P<B, A>` are indistinguishable from here, and the binary records no
+    /// primary order. Those arguments print by name (`any P<A == Int, B ==
+    /// String>`): not source, but true, where a bare `any P` is another type
+    /// and a positional list a guess. A composition prints the same way, since
+    /// `<Int>` after it would read as an argument of its last protocol.
+    ///
+    /// An inverse requirement is part of the type too (`any ~Copyable`, `any P
+    /// & ~Copyable`); without it the type is the copyable `Any` or `any P`.
     mutating func printConstrainedExistential(_ name: Node) async {
         await printConstrainedExistential(name, spellsAnyKeyword: true)
     }
@@ -338,19 +342,64 @@ extension TypeNodePrintable {
     /// `spellsAnyKeyword` is false only where the keyword is written already
     /// (`any P<Int>.Type`).
     mutating func printConstrainedExistential(_ name: Node, spellsAnyKeyword: Bool) async {
-        if let constraint = name.children.first {
-            if spellsAnyKeyword {
-                target.write("any ", context: .context(for: name, state: .printKeyword))
-            }
-            // The keyword is this node's own, so the protocol list under it
-            // must not write a second one.
-            await printExistentialConstraint(constraint, parenthesizesComposition: false)
+        let requirements: [Node] = name.children.at(1).map { Array($0.children) } ?? []
+        let inverses = requirements.filter { $0.kind == .dependentGenericInverseConformanceRequirement }
+        let others = requirements.filter { $0.kind != .dependentGenericInverseConformanceRequirement }
+        var constraint = name.children.first
+        while let wrapped = constraint, wrapped.kind == .type, let inner = wrapped.children.first {
+            constraint = inner
         }
-        guard let requirementList = name.children.at(1),
-              requirementList.children.count == 1,
-              let argument = primaryAssociatedTypeArgument(ofRequirement: requirementList.children[0])
-        else { return }
-        await printOptional(argument, prefix: "<", suffix: ">")
+        let termCount = constraint?.existentialCompositionTermCount ?? 0
+        let isComposition = termCount != 1
+        let isEmptyList = termCount == 0
+
+        if spellsAnyKeyword {
+            target.write("any ", context: .context(for: name, state: .printKeyword))
+        }
+        // The keyword is this node's own, so the protocol list under it
+        // must not write a second one.
+        if isEmptyList, !inverses.isEmpty {
+            // `any ~Copyable`: nothing to join the inverse to.
+        } else if let constraint = name.children.first {
+            await printExistentialConstraint(constraint, parenthesizesComposition: !others.isEmpty)
+        }
+
+        if !others.isEmpty {
+            target.write("<")
+            if others.count == 1, !isComposition, let argument = primaryAssociatedTypeArgument(ofRequirement: others[0]) {
+                await printName(argument)
+            } else {
+                for (index, requirement) in others.enumerated() {
+                    if index > 0 { target.write(", ") }
+                    await printNamedExistentialRequirement(requirement)
+                }
+            }
+            target.write(">")
+        }
+
+        for (index, inverse) in inverses.enumerated() {
+            if !(isEmptyList && index == 0) { target.write(" & ") }
+            target.write("~")
+            switch inverse.children.at(1)?.index {
+            case 0: await printName(InvertibleProtocolSet.copyableProtocolTypeNode)
+            case 1: await printName(InvertibleProtocolSet.escapableProtocolTypeNode)
+            default: target.write("?")
+            }
+        }
+    }
+
+    /// `Element == Swift.Int` for a same-type requirement on an associated
+    /// type of `Self`; anything else as the requirement prints.
+    private mutating func printNamedExistentialRequirement(_ requirement: Node) async {
+        guard let argument = primaryAssociatedTypeArgument(ofRequirement: requirement),
+              let associatedTypeName = requirement.children.at(0)?.first(of: .dependentAssociatedTypeRef)?.children.first?.text
+        else {
+            await printName(requirement)
+            return
+        }
+        target.write(associatedTypeName)
+        target.write(" == ")
+        await printName(argument)
     }
 
     /// The right-hand side of a `Self.Associated == Argument` requirement, or
