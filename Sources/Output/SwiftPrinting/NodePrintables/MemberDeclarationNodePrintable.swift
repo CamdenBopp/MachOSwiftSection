@@ -160,7 +160,11 @@ extension MemberDeclarationNodePrintable {
         let declaredType = node.children.first(of: .type)?.children.first
         let ownSignature = declaredType?.kind == .dependentGenericType ? declaredType?.children.first(of: .dependentGenericSignature) : nil
         if let extensionSignature { rememberPackParameters(of: extensionSignature) }
-        let requirements = [extensionSignature, ownSignature].compactMap { $0 }.flatMap { $0.all(of: .printableRequirementKinds) }
+        // `all(of:)` walks the whole tree: a constrained existential's own
+        // requirements are about its `Self`, not this declaration.
+        let requirements = [extensionSignature, ownSignature].compactMap { $0 }.flatMap { $0.all(of: .printableRequirementKinds) }.filter {
+            $0.children.first?.first(of: .constrainedExistentialSelf) == nil
+        }
         for (offset, requirement) in requirements.offsetEnumerated() {
             if offset.isStart {
                 target.writeSpace()
