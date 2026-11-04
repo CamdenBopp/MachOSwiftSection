@@ -400,6 +400,16 @@ extension SwiftDeclarationPrinter {
     func renderModelFields(_ typeDefinition: TypeDefinition, typeContext: TypeContextWrapper, level: Int) async throws -> SemanticString {
         let fieldBlock = try await modelFieldBlock(typeDefinition, typeContext: typeContext, level: level, selection: .typeBody)
         fieldBlock.prologue
+        // A type the descriptor gives stored fields or cases, and no record
+        // names: `enum OE {}` reads as an enum without cases. An `@objc` enum
+        // has no field descriptor, and neither has anything built without
+        // reflection metadata. Said once, in the type's own body.
+        if typeDefinition.fields.isEmpty, let unnamedStorageComment = unnamedStorageComment(of: typeContext) {
+            BreakLine()
+            Indent(level: level)
+            Comment(unnamedStorageComment)
+            BreakLine()
+        }
         for renderedField in fieldBlock.fields {
             VisibilityRegion(renderedField.visibility) {
                 BreakLine()
@@ -712,6 +722,27 @@ extension SwiftDeclarationPrinter {
             fieldBlock.fields.append((renderedField.field.name, renderedField.visibility, content))
         }
         return fieldBlock
+    }
+
+    /// What the descriptor counts that no field record names, or `nil` when
+    /// it counts nothing.
+    private func unnamedStorageComment(of typeContext: TypeContextWrapper) -> String? {
+        func plural(_ count: Int, _ noun: String) -> String {
+            "\(count) \(noun)\(count == 1 ? "" : "s")"
+        }
+        switch typeContext {
+        case .enum(let type):
+            let cases = type.descriptor.numberOfCases
+            guard cases > 0 else { return nil }
+            let payloads = type.descriptor.numberOfPayloadCases
+            return "\(plural(cases, "case"))\(payloads > 0 ? " (\(payloads) with a payload)" : ""): the binary has no field records, so no names"
+        case .struct(let type):
+            let fields = Int(type.descriptor.layout.numFields)
+            return fields > 0 ? "\(plural(fields, "stored field")): the binary has no field records, so no names" : nil
+        case .class(let type):
+            let fields = Int(type.descriptor.layout.numFields)
+            return fields > 0 ? "\(plural(fields, "stored field")): the binary has no field records, so no names" : nil
+        }
     }
 
     // MARK: - Local types (evolution proposal `local-type-context-names`)
