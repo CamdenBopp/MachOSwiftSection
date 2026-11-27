@@ -58,6 +58,11 @@ public enum KnownLayoutTable {
         table["Swift.Float64"] = .fixedWidthScalar(byteCount: 8)
         table["Swift.Float"] = .fixedWidthScalar(byteCount: 4)
         table["Swift.Float32"] = .fixedWidthScalar(byteCount: 4)
+        // A half: two bytes aligned to two, every pattern a value. Its
+        // descriptor and its `Builtin.FPIEEE16` leaf record are libswiftCore's
+        // alone, so a single-image scope has no other way to size a field of
+        // it. `Float80` is not an arm64 type and has no entry.
+        table["Swift.Float16"] = .fixedWidthScalar(byteCount: 2)
 
         // Boolean.
         table["Swift.Bool"] = .bool
