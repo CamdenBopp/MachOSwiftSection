@@ -137,7 +137,9 @@ struct StandardLibraryLeafLayoutTests {
 
     /// Another image's field of one of these types reaches libswiftCore through
     /// the dependency closure, where the type's only stored field is a leaf
-    /// that libswiftCore's records alone describe.
+    /// that libswiftCore's records alone describe. `Float16` is answered by
+    /// `KnownLayoutTable` before the closure is asked, so its case holds the
+    /// table's entry to the runtime's value-witness table.
     @Test("A standard library type over a leaf only libswiftCore records lays out like the runtime", arguments: [
         "s7Float16V",
         "s12StaticBigIntV",
@@ -221,7 +223,7 @@ struct StandardLibraryLeafLayoutTests {
         // A table that no longer meets the libswiftCore types it names would
         // pass vacuously.
         #expect(comparedTypeNames.isSuperset(of: [
-            "Swift.Bool", "Swift.Int", "Swift.Double", "Swift.String", "Swift.Character",
+            "Swift.Bool", "Swift.Int", "Swift.Double", "Swift.Float16", "Swift.String", "Swift.Character",
             "Swift.Array", "Swift.Dictionary", "Swift.Set",
             "Swift.UnsafePointer", "Swift.UnsafeRawBufferPointer", "Swift.Unmanaged",
         ]), "compared only \(comparedTypeNames.sorted())")
