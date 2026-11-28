@@ -98,6 +98,10 @@ extension TargetGenericContext {
                     switch value.type {
                     case .int:
                         TypeName(kind: .other, "Int")
+                    case nil:
+                        // `let N: ` with no type would read as a declaration;
+                        // the parameter's type is not one this reader knows.
+                        throw MachOSwiftSectionError.unknownGenericRecord(record: "value parameter", rawValue: value.layout.type)
                     }
                 }
                 valueIndex += 1
@@ -247,6 +251,8 @@ extension GenericRequirementDescriptor {
             case .class:
                 TypeName(kind: .other, "AnyObject")
             }
+        case .unknown:
+            throw MachOSwiftSectionError.unknownGenericRecord(record: "requirement", rawValue: layout.flags.rawValue)
         case .conformance /* (let protocolConformanceDescriptor) */:
             Error("SwiftDumpConformance")
         case .invertedProtocols(let invertedProtocols):
@@ -360,6 +366,8 @@ extension GenericRequirementDescriptor {
             case .class:
                 TypeName(kind: .other, "AnyObject")
             }
+        case .unknown:
+            throw MachOSwiftSectionError.unknownGenericRecord(record: "requirement", rawValue: layout.flags.rawValue)
         case .conformance /* (let protocolConformanceDescriptor) */:
             Standard("SwiftDumpConformance")
         case .invertedProtocols(let invertedProtocols):

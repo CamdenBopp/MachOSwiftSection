@@ -33,12 +33,14 @@ extension GenericRequirementDescriptor {
                 $0.loadUnaligned(as: GenericRequirementContent.InvertedProtocols.self)
             })
         case .layout:
-            return .layout(.init(rawValue: layout.content.cast())!)
+            guard let layoutKind = GenericRequirementLayoutKind(rawValue: UInt32(bitPattern: layout.content)) else {
+                return .unknown
+            }
+            return .layout(layoutKind)
         case nil:
-            // What the content field holds depends on the kind, and
-            // `GenericRequirementContent` has no case for one this reader
-            // does not know; this stops the program, as it always has.
-            preconditionFailure("generic requirement flags 0x\(String(layout.flags.rawValue, radix: 16)) name a kind this reader does not know")
+            // What the content field holds depends on the kind, so nothing
+            // can be said of it under a kind this reader does not know.
+            return .unknown
         }
     }
 }
@@ -76,6 +78,8 @@ extension GenericRequirementDescriptor {
             return try .conformance(relativeIndirectablePointer.resolve(at: baseAddress, in: context))
         case .invertedProtocols(let invertedProtocols):
             return .invertedProtocols(invertedProtocols)
+        case .unknown:
+            return .unknown
         }
     }
 }

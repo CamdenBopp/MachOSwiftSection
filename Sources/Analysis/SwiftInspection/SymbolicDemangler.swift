@@ -401,6 +401,10 @@ extension SymbolicDemangler {
                 }
             case .conformance:
                 break
+            case .unknown:
+                // A requirement that cannot be read makes the signature
+                // one that cannot be stated.
+                failed = true
             case .invertedProtocols(let invertedProtocols):
                 if invertedProtocols.protocols.hasCopyable {
                     requirementNodes.append(Node.createTransient(kind: .dependentGenericInverseConformanceRequirement, children: [

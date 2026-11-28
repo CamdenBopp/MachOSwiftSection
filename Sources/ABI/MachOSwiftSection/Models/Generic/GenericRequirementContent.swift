@@ -14,6 +14,11 @@ public enum GenericRequirementContent: Sendable, Equatable {
     case layout(GenericRequirementLayoutKind)
     case conformance(RelativeIndirectablePointer<ProtocolConformanceDescriptor, Pointer<ProtocolConformanceDescriptor>>)
     case invertedProtocols(GenericRequirementContent.InvertedProtocols)
+    /// A requirement whose kind, or whose layout kind, the ABI does not
+    /// define. Its content word cannot be interpreted: what it holds
+    /// depends on the kind. The fields are file bytes, and a reader says
+    /// so instead of stopping.
+    case unknown
 }
 
 @CaseCheckable(.public)
@@ -24,4 +29,6 @@ public enum ResolvedGenericRequirementContent: Sendable, Equatable {
     case layout(GenericRequirementLayoutKind)
     case conformance(ProtocolConformanceDescriptor)
     case invertedProtocols(GenericRequirementContent.InvertedProtocols)
+    /// See ``GenericRequirementContent/unknown``.
+    case unknown
 }

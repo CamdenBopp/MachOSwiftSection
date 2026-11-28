@@ -6,6 +6,9 @@ public enum MachOSwiftSectionError: LocalizedError, Sendable {
     case sectionNotFound(section: MachOSwiftSectionName, allSectionNames: [String])
     case invalidSectionAlignment(section: MachOSwiftSectionName, align: Int)
     case unknownMetadataKind(rawValue: UInt)
+    /// A record trailing a generic context whose kind the ABI does not
+    /// define: `record` names it, `rawValue` is the word read.
+    case unknownGenericRecord(record: String, rawValue: UInt32)
 
     public var errorDescription: String? {
         switch self {
@@ -15,6 +18,8 @@ public enum MachOSwiftSectionError: LocalizedError, Sendable {
             return "Invalid alignment for Swift section \(section.rawValue). Expected alignment is 4, but found \(align)."
         case .unknownMetadataKind(let rawValue):
             return "Unknown metadata kind: 0x\(String(rawValue, radix: 16)). MetadataWrapper cannot resolve metadata of an unrecognized kind."
+        case .unknownGenericRecord(let record, let rawValue):
+            return "A generic \(record) of undefined kind 0x\(String(rawValue, radix: 16)): the generic signature cannot be read."
         }
     }
 }

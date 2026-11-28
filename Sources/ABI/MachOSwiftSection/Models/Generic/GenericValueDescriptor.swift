@@ -10,7 +10,9 @@ public struct GenericValueDescriptor {
 }
 
 extension GenericValueDescriptor {
-    public var type: GenericValueType {
-        .init(rawValue: layout.type)!
+    /// The value parameter's type, or `nil` for one the ABI does not
+    /// define: the word is file bytes.
+    public var type: GenericValueType? {
+        .init(rawValue: layout.type)
     }
 }
