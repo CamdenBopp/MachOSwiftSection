@@ -12,7 +12,9 @@ public struct GenericPackShapeDescriptor {
 }
 
 extension GenericPackShapeDescriptor {
-    public var kind: GenericPackKind {
-        .init(rawValue: layout.kind)!
+    /// The pack's kind, or `nil` for one the ABI does not define: the
+    /// two bytes are file bytes.
+    public var kind: GenericPackKind? {
+        .init(rawValue: layout.kind)
     }
 }
