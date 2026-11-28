@@ -49,7 +49,8 @@ enum SwiftSymbolNameRecognition {
 
 /// Registers ``SymbolLanguage/swift``. `SwiftSymbolsRegistration`'s
 /// constructor calls it once, when the image loads.
+// Public so an optimized build keeps the symbol: its only caller is C.
 @c(swift_symbols_register_symbol_language)
-func registerSwiftSymbolLanguage() {
+public func registerSwiftSymbolLanguage() {
     SymbolLanguageRegistry.shared.register(.swift, where: SwiftSymbolNameRecognition.recognizes)
 }
