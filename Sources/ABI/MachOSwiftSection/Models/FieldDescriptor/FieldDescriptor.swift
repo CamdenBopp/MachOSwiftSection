@@ -17,7 +17,9 @@ public struct FieldDescriptor: TopLevelDescriptor {
 }
 
 extension FieldDescriptor {
-    public var kind: FieldDescriptorKind { .init(rawValue: layout.kind)! }
+    /// The record's kind, or `.unknown` for a value the ABI does not define:
+    /// the two bytes come from the file, and a reader must not trap on them.
+    public var kind: FieldDescriptorKind { .init(rawValue: layout.kind) ?? .unknown }
 
     /// Total length in bytes of the descriptor including its trailing
     /// records, which is how the section walk advances to the next one.
