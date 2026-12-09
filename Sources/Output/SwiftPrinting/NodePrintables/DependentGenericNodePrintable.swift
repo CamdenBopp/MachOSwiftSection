@@ -145,14 +145,18 @@ extension DependentGenericNodePrintable {
         }
 
         let isGenericParamValue = { (depth: UInt64, index: UInt64) -> Node? in
-            for var child in name.children.dropFirst(genericParameterDepthCount).prefix(firstRequirement) {
+            for child in name.children.dropFirst(genericParameterDepthCount).prefix(firstRequirement) {
                 guard child.kind == .dependentGenericParamValueMarker else { continue }
-                child = child.children.first ?? child
 
-                guard child.kind == .type else { continue }
-
+                // The marker's children are the parameter and its value
+                // type, each wrapped in a `type` node: `(type
+                // (dependentGenericParamType 0 0)) (type Swift.Int)`. Reading
+                // the value type as the parameter node's second child found
+                // nothing, so every function's value parameter printed as a
+                // type parameter: `func vn<A>(_: V<A>)` for `vn<let A: Int>`.
                 guard
-                    let param = child.children.at(0),
+                    let paramType = child.children.at(0), paramType.kind == .type,
+                    let param = paramType.children.at(0),
                     let type = child.children.at(1),
                     param.kind == .dependentGenericParamType
                 else {
