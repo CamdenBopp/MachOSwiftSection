@@ -66,7 +66,7 @@ extension GenericRequirementDescriptor {
     public func resolvedContent(in context: some ReadingContext) throws -> ResolvedGenericRequirementContent {
         let contentOffset = offset(of: \.content)
         let baseAddress = try context.addressFromOffset(contentOffset)
-        guard let content else { throw MachOSwiftSectionError.unknownGenericRequirement(requirementOffset: offset) }
+        guard let content else { return .unknown }
         switch content {
         case .type(let relativeDirectPointer):
             return try .type(relativeDirectPointer.resolve(at: baseAddress, in: context))

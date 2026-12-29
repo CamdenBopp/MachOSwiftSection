@@ -255,6 +255,9 @@ extension GenericRequirementDescriptor {
             Error("SwiftDumpConformance")
         case .invertedProtocols(let invertedProtocols):
             try await invertedProtocols.protocols.dumpInvertedProtocolNames(builder: builder)
+        case .unknown:
+            // The signature cannot be stated: the declaration is declined.
+            throw MachOSwiftSectionError.unknownGenericRequirement(requirementOffset: offset)
         }
     }
 }
@@ -368,6 +371,9 @@ extension GenericRequirementDescriptor {
             Standard("SwiftDumpConformance")
         case .invertedProtocols(let invertedProtocols):
             try await invertedProtocols.protocols.dumpInvertedProtocolNames(builder: builder)
+        case .unknown:
+            // The signature cannot be stated: the declaration is declined.
+            throw MachOSwiftSectionError.unknownGenericRequirement(requirementOffset: offset)
         }
     }
 }
